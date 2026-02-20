@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Teacher Insights Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<h2>Teacher Insights Dashboard</h2>
+
+<button onclick="insertData()">Insert Sample Data</button>
+<button onclick="loadData()">Load Data</button>
+
+<select id="teacherSelect" onchange="loadWeekly()">
+    <option value="">All Teachers</option>
+</select>
+
+<div id="summary"></div>
+<canvas id="weeklyChart"></canvas>
+
+<script>
+function insertData(){
+    fetch('/add_sample_data')
+    .then(res => res.text())
+    .then(alert);
+}
+
+function loadData(){
+    fetch('/api/summary')
+    .then(res => res.json())
+    .then(data => {
+        let html = "<h3>Summary</h3><ul>";
+        let select = document.getElementById("teacherSelect");
+        select.innerHTML = "<option value=''>All Teachers</option>";
+
+        data.forEach(row => {
+            html += `<li>${row[0]} - Lessons: ${row[1]}, Quizzes: ${row[2]}, Assessments: ${row[3]}</li>`;
+            select.innerHTML += `<option value="${row[0]}">${row[0]}</option>`;
+        });
+
+        html += "</ul>";
+        document.getElementById("summary").innerHTML = html;
+    });
+}
+
+function loadWeekly(){
+    let teacher = document.getElementById("teacherSelect").value;
+    fetch('/api/weekly?teacher=' + teacher)
+    .then(res => res.json())
+    .then(data => {
+        let labels = data.map(row => row[0]);
+        let counts = data.map(row => row[1]);
+
+        new Chart(document.getElementById("weeklyChart"), {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: "Activities",
+                    data: counts
+                }]
+            }
+        });
+    });
+}
+</script>
+
+</body>
+</html>
